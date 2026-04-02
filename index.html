@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="Upload SVG icons, map them to emoji codepoints, and download a WOFF or WOFF2 webfont. Runs entirely in your browser."
+    />
+    <meta property="og:title" content="Glyph Forge — Emoji to icon font" />
+    <meta
+      property="og:description"
+      content="Build a webfont from SVGs in your browser. Map icons to emoji codepoints, export WOFF or WOFF2."
+    />
+    <meta property="og:type" content="website" />
+    <meta name="theme-color" content="#f9f8f3" />
+    <meta name="color-scheme" content="light" />
+    <title>Glyph Forge — Emoji to icon font</title>
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect fill='%231a1a1a' width='32' height='32' rx='8'/%3E%3C/svg%3E"
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Space+Mono:ital,wght@0,400;0,700;1,400&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="styles.css" />
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/opentype.js/1.3.4/opentype.min.js" crossorigin="anonymous"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pako/2.1.0/pako.min.js" crossorigin="anonymous"></script>
+    <script src="app.js" defer></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#workspace">Skip to workspace</a>
+    <noscript>
+      <p class="noscript-msg">This tool needs JavaScript to parse SVGs and build fonts. Enable JavaScript to continue.</p>
+    </noscript>
+
+    <div class="ambient" aria-hidden="true">
+      <span class="grid-corner grid-corner--tr"></span>
+      <span class="grid-corner grid-corner--bl"></span>
+    </div>
+
+    <main class="app">
+      <section class="hero-col" aria-labelledby="hero-title">
+        <div class="hero-top">
+          <div class="hero-brand">
+            <a class="hero-logo" href="#"><span class="hero-logo__mark">GlyphForge</span></a>
+            <a
+              class="hero-github hero-github--external"
+              href="https://github.com"
+              rel="noopener noreferrer"
+            >
+              view source on github<span class="hero-github__arrow" aria-hidden="true">↗</span>
+            </a>
+          </div>
+        </div>
+        <h1 id="hero-title" class="hero__title">
+          <span class="hero__title-line">Your icon replaces the emoji.</span>
+          <span class="hero__title-line">
+            <span class="pixel-tag" aria-label="Everywhere"><span class="pixel-tag__glitch">Everywhere</span></span> the font loads.
+          </span>
+        </h1>
+        <p class="hero__intro">
+          Drop SVGs, assign codepoints, export production-ready WOFF2. Runs entirely in your browser — your files never leave the tab.
+        </p>
+      </section>
+
+      <div class="workspace-col">
+          <section class="tool-card workspace" id="workspace" aria-label="Font workspace">
+            <div class="workspace__block">
+              <div class="workspace__head">
+                <span class="fig-label">01 · FONT IDENTITY</span>
+                <h2 class="workspace__title visually-hidden">Name your font family</h2>
+              </div>
+              <div class="font-name-row">
+                <label for="fontName">family name</label>
+                <input type="text" id="fontName" name="fontName" value="CustomIcons" spellcheck="false" autocomplete="off" />
+              </div>
+            </div>
+
+            <div class="workspace__block">
+              <div class="workspace__head">
+                <span class="fig-label">02 · SVG INTAKE</span>
+                <h2 class="workspace__title visually-hidden">Load artwork</h2>
+              </div>
+              <div
+                class="dropzone"
+                id="dropzone"
+                role="button"
+                tabindex="0"
+                aria-label="Upload SVG files. Press Enter or Space to browse."
+              >
+                <div class="dropzone-icon" aria-hidden="true">+</div>
+                <div class="dropzone-text">Drop SVG files or <strong>browse</strong></div>
+                <input type="file" id="fileInput" accept=".svg" multiple aria-label="Choose SVG files" />
+              </div>
+            </div>
+
+            <div class="workspace__block">
+              <div class="workspace__head">
+                <span class="fig-label">03 · CODEPOINT MAP</span>
+                <h2 class="workspace__title visually-hidden">Glyphs</h2>
+              </div>
+              <div class="counter" id="counter" style="display: none">
+                <span id="totalCount">0</span> glyphs · <span class="mapped-count" id="mappedCount">0</span> mapped
+              </div>
+              <div class="glyphs-grid" id="glyphsGrid"></div>
+              <p id="emptyState" class="empty-state" style="display: none">No SVGs yet — drop files in the zone above.</p>
+            </div>
+
+            <div class="tool-card__footer">
+              <div class="build-section">
+                <button type="button" class="build-btn" id="buildBtn" disabled>Build font ↓</button>
+                <div class="build-status" id="buildStatus" role="status" aria-live="polite"></div>
+                <a class="download-link" id="downloadLink" href="#" style="display: none">Download</a>
+              </div>
+            </div>
+
+            <section class="font-preview" id="fontPreview" aria-labelledby="preview-heading">
+              <div class="subsection-head">
+                <span class="fig-label fig-label--inline">Preview</span>
+                <h3 id="preview-heading">Live preview</h3>
+              </div>
+              <div class="preview-grid" id="previewGrid"></div>
+            </section>
+
+            <section class="css-output" id="cssOutput" aria-labelledby="css-heading">
+              <div class="subsection-head">
+                <span class="fig-label fig-label--inline">Snippet</span>
+                <h3 id="css-heading">CSS</h3>
+              </div>
+              <pre id="cssCode"></pre>
+            </section>
+          </section>
+    </div>
+
+      <footer class="site-footer">
+        <p class="site-footer__tagline">Glyph Forge — icon fonts in the browser.</p>
+        <p class="site-footer__credit">Made with ❤️ in Transylvania</p>
+      </footer>
+    </main>
+  </body>
+</html>
